@@ -24,6 +24,22 @@ struct MainTabBarView: View {
                 .tabItem {
                     Image(systemName: "person")
                 }
+            SettingsView()
+                .tabItem {
+                    Image(systemName: "gearshape")
+                }
+        }
+        .onAppear {
+            let _ = GestureRecognitionService.shared
+            GestureRecognitionService
+                .shared
+                .startSession()
+        }
+        .onDisappear {
+
+            GestureRecognitionService
+                .shared
+                .stopSession()
         }
     }
 }

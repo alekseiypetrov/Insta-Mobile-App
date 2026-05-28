@@ -6,6 +6,7 @@ struct UserProfileView: View {
     
     @EnvironmentObject var session: SessionManager
     @StateObject private var viewModel = UserProfileViewModel()
+    @ObservedObject private var gestureManager = GestureManager.shared
     @State private var isFollowing: Bool
     @State private var createdDialogId: String?
     
@@ -126,6 +127,73 @@ struct UserProfileView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task {
             await viewModel.load(userId: userId)
+        }
+        .onAppear {
+            
+            gestureManager.currentContext = .userProfileView
+        }
+        .onReceive(
+            gestureManager.$action
+        ) { action in
+            
+            switch action {
+                
+            case .followUser:
+                
+                Task {
+                    do {
+                        
+                        if isFollowing {
+                            
+                            try await ProfileService.shared
+                                .unfollow(targetId: userId)
+                            
+                            session.currentUser?
+                                .deleteFollowing(id: userId)
+                            
+                            viewModel.user?
+                                .followersCount -= 1
+                            
+                        } else {
+                            
+                            try await ProfileService.shared
+                                .follow(targetId: userId)
+                            
+                            session.currentUser?
+                                .addFollowing(id: userId)
+                            
+                            viewModel.user?
+                                .followersCount += 1
+                        }
+                        
+                        isFollowing.toggle()
+                        
+                    } catch {
+                        print(error)
+                    }
+                }
+                
+            case .openDialog:
+                
+                Task {
+                    do {
+                        
+                        let response = try await ChatService
+                            .shared
+                            .createDialog(targetId: userId)
+                        
+                        createdDialogId = response.id
+                        
+                    } catch {
+                        print(error)
+                    }
+                }
+                
+            default:
+                break
+            }
+            
+            gestureManager.consumeAction()
         }
     }
 }
