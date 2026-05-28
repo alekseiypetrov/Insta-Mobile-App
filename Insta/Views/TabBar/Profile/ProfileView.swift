@@ -4,7 +4,7 @@ struct ProfileView: View {
     
     @EnvironmentObject var session: SessionManager
     @StateObject private var viewModel = ProfileViewModel()
-    
+    @ObservedObject private var gestureManager = GestureManager.shared
     @State private var showLogoutConfirm = false
     
     var body: some View {
@@ -82,6 +82,23 @@ struct ProfileView: View {
             }
             
             Button("Отмена", role: .cancel) { }
+        }
+        .onAppear {
+            
+            gestureManager.currentContext = .profileView
+        }
+
+        .onReceive(
+            gestureManager.$action
+        ) { action in
+            
+            guard action == .logout else {
+                return
+            }
+            
+            showLogoutConfirm = true
+            
+            gestureManager.consumeAction()
         }
     }
 }

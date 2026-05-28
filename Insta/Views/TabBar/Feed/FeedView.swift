@@ -3,6 +3,7 @@ import SwiftUI
 struct FeedView: View {
     
     @StateObject private var viewModel = FeedViewModel()
+    @ObservedObject private var gestureManager = GestureManager.shared
     
     var body: some View {
         NavigationStack {
@@ -29,6 +30,27 @@ struct FeedView: View {
         }
         .task {
             await viewModel.loadFeed()
+        }
+        .onAppear {
+            
+            gestureManager.currentContext = .feedView
+        }
+
+        .onReceive(
+            gestureManager.$action
+        ) { action in
+            
+            guard action == .likePost else {
+                return
+            }
+            
+            guard let firstPost = viewModel.posts.first else {
+                return
+            }
+            
+            viewModel.toggleLike(post: firstPost)
+            
+            gestureManager.consumeAction()
         }
     }
 }

@@ -3,6 +3,7 @@ import SwiftUI
 struct CreatePostView: View {
     
     @StateObject private var viewModel = CreatePostViewModel()
+    @ObservedObject private var gestureManager = GestureManager.shared
     @State private var showAlert = false
     @FocusState private var isTextEditorFocused: Bool
     
@@ -72,6 +73,36 @@ struct CreatePostView: View {
         
         .alert("Ошибка публикации", isPresented: $showAlert) {
             Button("OK", role: .cancel) { }
+        }
+        .onAppear {
+            
+            gestureManager.currentContext = .createPostView
+        }
+
+        .onReceive(
+            gestureManager.$action
+        ) { action in
+            
+            guard action == .publishPost else {
+                return
+            }
+            
+            guard viewModel.isValid else {
+                return
+            }
+            
+            Task {
+                let success = await viewModel.createPost()
+                
+                if !success {
+                    showAlert = true
+                }
+            }
+            
+            gestureManager.action = nil
+        }
+        .onTapGesture {
+            isTextEditorFocused = false
         }
     }
 }
